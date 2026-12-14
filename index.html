@@ -486,108 +486,119 @@ function renderAuthUI() {
   // LEVEL LIST RENDERING
   // ------------------------------------------
 
-  function renderLevels() {
-    const query = document.getElementById('search-input')
-      .value.toLowerCase().trim();
 
-    const filtered = levels.filter(l => {
-      return (
-        String(l.name).toLowerCase().includes(query) ||
-        String(l.creator).toLowerCase().includes(query) ||
-        String(l.level_id).toLowerCase().includes(query)
-      );
-    });
+function renderLevels() {
+  const searchInput = document.getElementById('search-input');
+  const countElement = document.getElementById('level-count');
+  const container = document.getElementById('levels-container');
 
-    document.getElementById('level-count').textContent =
-      `${levels.length} Levels`;
+  // Проверяем, существуют ли элементы HTML
+  const query = searchInput
+    ? searchInput.value.toLowerCase().trim()
+    : '';
 
-    const container = document.getElementById('levels-container');
+  if (!container) {
+    console.error('MTLL: levels-container not found in HTML');
+    return;
+  }
 
-    if (filtered.length === 0) {
-      container.innerHTML = `
-        <div class="text-center py-16 bg-zinc-900/40 border border-zinc-800/80 rounded-2xl text-zinc-500">
-          No levels placed in the list yet.
-        </div>
-      `;
-      return;
-    }
+  const filtered = levels.filter(l => {
+    return (
+      String(l.name || '').toLowerCase().includes(query) ||
+      String(l.creator || '').toLowerCase().includes(query) ||
+      String(l.level_id || '').toLowerCase().includes(query)
+    );
+  });
 
-    container.innerHTML = filtered.map(lvl => {
-      const thumb = getYoutubeThumb(lvl.showcase);
+  if (countElement) {
+    countElement.textContent = `${levels.length} Levels`;
+  }
 
-      const rankColor = Number(lvl.rank) === 1
-        ? 'text-amber-400'
-        : Number(lvl.rank) === 2
-        ? 'text-zinc-200'
-        : Number(lvl.rank) === 3
-        ? 'text-amber-600'
-        : 'text-zinc-400';
+  if (filtered.length === 0) {
+    container.innerHTML = `
+      <div class="text-center py-16 bg-zinc-900/40 border border-zinc-800/80 rounded-2xl text-zinc-500">
+        No levels placed in the list yet.
+      </div>
+    `;
+    return;
+  }
 
-      const id = escapeHTML(lvl.id);
-      const name = escapeHTML(lvl.name);
-      const creator = escapeHTML(lvl.creator);
-      const levelId = escapeHTML(lvl.level_id);
-      const fps = escapeHTML(lvl.fps);
-      const showcase = escapeHTML(lvl.showcase);
-      const rank = Number(lvl.rank);
+  container.innerHTML = filtered.map(lvl => {
+    const thumb = getYoutubeThumb(lvl.showcase);
 
-      return `
-        <div class="card-hover flex flex-col sm:flex-row items-stretch sm:items-center gap-4 p-4 rounded-2xl bg-zinc-900/75 border border-zinc-800/90">
+    const rankColor = Number(lvl.rank) === 1
+      ? 'text-amber-400'
+      : Number(lvl.rank) === 2
+      ? 'text-zinc-200'
+      : Number(lvl.rank) === 3
+      ? 'text-amber-600'
+      : 'text-zinc-400';
 
-          <a href="${showcase}" target="_blank" rel="noopener"
-            class="relative w-full sm:w-44 h-24 rounded-xl overflow-hidden bg-zinc-950 shrink-0 group">
+    const id = escapeHTML(lvl.id);
+    const name = escapeHTML(lvl.name);
+    const creator = escapeHTML(lvl.creator);
+    const levelId = escapeHTML(lvl.level_id);
+    const fps = escapeHTML(lvl.fps);
+    const showcase = escapeHTML(lvl.showcase);
+    const rank = Number(lvl.rank);
 
-            ${thumb
-              ? `<img src="${thumb}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />`
-              : `<div class="w-full h-full flex items-center justify-center text-xs text-zinc-500">Watch Showcase</div>`
-            }
+    return `
+      <div class="card-hover flex flex-col sm:flex-row items-stretch sm:items-center gap-4 p-4 rounded-2xl bg-zinc-900/75 border border-zinc-800/90">
 
-            <div class="absolute inset-0 bg-black/30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
-              <span class="px-2.5 py-1 rounded bg-red-600 text-white text-xs font-bold">YouTube</span>
-            </div>
-          </a>
+        <a href="${showcase}" target="_blank" rel="noopener"
+          class="relative w-full sm:w-44 h-24 rounded-xl overflow-hidden bg-zinc-950 shrink-0 group">
 
-          <div class="flex-1 min-w-0">
-            <div class="flex items-baseline gap-2.5">
-              <span class="text-xl sm:text-2xl font-black mono ${rankColor}">#${rank}</span>
-              <h3 class="text-lg sm:text-xl font-extrabold text-white truncate">${name}</h3>
-            </div>
+          ${thumb
+            ? `<img src="${thumb}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />`
+            : `<div class="w-full h-full flex items-center justify-center text-xs text-zinc-500">Watch Showcase</div>`
+          }
 
-            <p class="text-sm text-zinc-400 mt-0.5">
-              by <span class="text-zinc-200 font-semibold">${creator}</span>
-            </p>
+          <div class="absolute inset-0 bg-black/30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
+            <span class="px-2.5 py-1 rounded bg-red-600 text-white text-xs font-bold">YouTube</span>
+          </div>
+        </a>
 
-            <div class="flex flex-wrap items-center gap-2 mt-2.5 text-xs mono">
-              <button onclick="copyLevelId('${levelId}', this)"
-                class="px-2.5 py-1 rounded-md bg-zinc-950 border border-zinc-800 text-zinc-300 hover:border-indigo-500 transition">
-                ID: ${levelId}
-              </button>
-
-              <span class="px-2.5 py-1 rounded-md bg-zinc-950 border border-zinc-800 text-indigo-400 font-semibold">
-                ${fps}
-              </span>
-            </div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-baseline gap-2.5">
+            <span class="text-xl sm:text-2xl font-black mono ${rankColor}">#${rank}</span>
+            <h3 class="text-lg sm:text-xl font-extrabold text-white truncate">${name}</h3>
           </div>
 
-          ${isStaff() ? `
-            <div class="flex sm:flex-col items-center gap-1.5 border-t sm:border-t-0 pt-3 sm:pt-0 border-zinc-800">
-              <button onclick="moveLevel('${id}', ${rank - 1})"
-                ${rank <= 1 ? 'disabled' : ''}
-                class="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 disabled:opacity-30 text-xs font-bold">▲</button>
+          <p class="text-sm text-zinc-400 mt-0.5">
+            by <span class="text-zinc-200 font-semibold">${creator}</span>
+          </p>
 
-              <button onclick="moveLevel('${id}', ${rank + 1})"
-                ${rank >= levels.length ? 'disabled' : ''}
-                class="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 disabled:opacity-30 text-xs font-bold">▼</button>
+          <div class="flex flex-wrap items-center gap-2 mt-2.5 text-xs mono">
+            <button onclick="copyLevelId('${levelId}', this)"
+              class="px-2.5 py-1 rounded-md bg-zinc-950 border border-zinc-800 text-zinc-300 hover:border-indigo-500 transition">
+              ID: ${levelId}
+            </button>
 
-              <button onclick="deleteLevel('${id}')"
-                class="px-2.5 py-1 rounded bg-red-500/15 hover:bg-red-500/30 text-red-400 text-xs font-bold">Del</button>
-            </div>
-          ` : ''}
-
+            <span class="px-2.5 py-1 rounded-md bg-zinc-950 border border-zinc-800 text-indigo-400 font-semibold">
+              ${fps}
+            </span>
+          </div>
         </div>
-      `;
-    }).join('');
-  }
+
+        ${isStaff() ? `
+          <div class="flex sm:flex-col items-center gap-1.5 border-t sm:border-t-0 pt-3 sm:pt-0 border-zinc-800">
+            <button onclick="moveLevel('${id}', ${rank - 1})"
+              ${rank <= 1 ? 'disabled' : ''}
+              class="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 disabled:opacity-30 text-xs font-bold">▲</button>
+
+            <button onclick="moveLevel('${id}', ${rank + 1})"
+              ${rank >= levels.length ? 'disabled' : ''}
+              class="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 disabled:opacity-30 text-xs font-bold">▼</button>
+
+            <button onclick="deleteLevel('${id}')"
+              class="px-2.5 py-1 rounded bg-red-500/15 hover:bg-red-500/30 text-red-400 text-xs font-bold">Del</button>
+          </div>
+        ` : ''}
+
+      </div>
+    `;
+  }).join('');
+}
 
   async function copyLevelId(id, button) {
     try {
