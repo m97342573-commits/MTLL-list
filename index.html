@@ -176,23 +176,19 @@
   </main>
 
   <script>
-    // =========================================================
-    // ВСТАВЬ СЮДА ДАННЫЕ ИЗ SUPABASE (Project Settings -> API)
-    // =========================================================
-    const SUPABASE_URL = 'https://YOUR_PROJECT_ID.supabase.co';
-    const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+    const SUPABASE_URL = 'https://gjgdixkumsjgndmskoqj.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_o3qYtWnFPahVgdDljE2EiA_UVqqahZG';
     const OWNER_DISCORD = 'xsscyry31223_ds';
 
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     let currentUser = null;
     let discordUsername = null;
-    let userRole = 'guest'; // 'owner' | 'mod' | 'user' | 'guest'
+    let userRole = 'guest';
     let levels = [];
     let submissions = [];
     let moderators = [];
 
-    // --- NAVIGATION ---
     function switchTab(tab) {
       ['list', 'submit', 'admin'].forEach(t => {
         document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
@@ -205,7 +201,6 @@
       });
     }
 
-    // --- DISCORD OAUTH2 VIA SUPABASE ---
     async function loginWithDiscord() {
       const { error } = await sb.auth.signInWithOAuth({
         provider: 'discord',
@@ -275,7 +270,6 @@
       ownerSection.classList.toggle('hidden', userRole !== 'owner');
     }
 
-    // --- DATA FETCHING & REALTIME ---
     async function loadAllData() {
       const [lvlRes, modRes] = await Promise.all([
         sb.from('mtll_levels').select('*').order('rank', { ascending: true }),
@@ -365,7 +359,6 @@
       }).join('');
     }
 
-    // --- RANK SHIFTING ENGINE (SUPABASE) ---
     async function insertLevelAtRank(levelData, targetRank) {
       const clampedRank = Math.max(1, Math.min(targetRank, levels.length + 1));
       const updatedList = [...levels];
@@ -419,7 +412,6 @@
       await loadAllData();
     }
 
-    // --- FORM HANDLERS ---
     async function handleSubmission(e) {
       e.preventDefault();
       const btn = document.getElementById('sub-btn');
@@ -533,7 +525,6 @@
       }
     }
 
-    // --- REALTIME SUBSCRIPTION ---
     sb.channel('mtll-public-sync')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'mtll_levels' }, () => loadAllData())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'mtll_submissions' }, () => loadAllData())
