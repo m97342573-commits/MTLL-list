@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MTLL — Maslo Tilka Level List</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #09090b; color: #f4f4f5; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .card-hover { transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease; }
+    .card-hover:hover { transform: translateY(-2px); border-color: #3f3f46; box-shadow: 0 12px 30px -10px rgba(0,0,0,0.75); }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white">
+
+  <!-- TOP NAVIGATION -->
+  <header class="sticky top-0 z-40 bg-zinc-950/90 backdrop-blur-md border-b border-zinc-800/80">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('list')">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center font-black text-white tracking-tighter shadow-lg shadow-indigo-500/20">
+          MT
+        </div>
+        <div>
+          <div class="font-extrabold tracking-tight text-white leading-none">MTLL</div>
+          <div class="text-[11px] text-zinc-400 font-medium">Maslo Tilka Level List</div>
+        </div>
+      </div>
+
+      <nav class="flex items-center gap-2 flex-wrap">
+        <button id="btn-tab-list" onclick="switchTab('list')" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold bg-zinc-800 text-white border border-zinc-700 transition">
+          Level List
+        </button>
+        <button id="btn-tab-submit" onclick="switchTab('submit')" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold text-zinc-300 hover:text-white hover:bg-zinc-900 border border-transparent transition">
+          Submit Level
+        </button>
+        <button id="btn-tab-admin" onclick="switchTab('admin')" class="hidden nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold text-amber-400 hover:bg-amber-500/10 border border-amber-500/30 transition">
+          Admin Panel <span id="pending-badge" class="ml-1 px-1.5 py-0.5 text-xs bg-amber-500 text-zinc-950 rounded-full font-bold">0</span>
+        </button>
+      </nav>
+
+      <div id="auth-area" class="flex items-center gap-2">
+        <button onclick="loginWithDiscord()" class="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#5865F2] hover:bg-[#4752C4] text-white text-sm font-semibold transition shadow-md shadow-[#5865F2]/20">
+          <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028z"/></svg>
+          Login with Discord
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-8">
+
+    <!-- PAGE 1: LEVEL LIST -->
+    <section id="tab-list" class="space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white">Demon & Impossible List</h1>
+          <p class="text-sm text-zinc-400 mt-1">Official ranking of physically possible levels on Maslo Tilka Level List.</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <input id="search-input" oninput="renderLevels()" type="text" placeholder="Search level, creator, ID..." class="bg-zinc-900 border border-zinc-800 rounded-lg px-3.5 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-indigo-500 w-full sm:w-64" />
+          <span id="level-count" class="px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-bold text-zinc-300 whitespace-nowrap">0 Levels</span>
+        </div>
+      </div>
+
+      <div id="levels-container" class="space-y-3.5">
+        <div class="text-center py-16 bg-zinc-900/40 border border-zinc-800/80 rounded-2xl text-zinc-500">
+          Loading levels...
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 2: SUBMIT LEVEL -->
+    <section id="tab-submit" class="hidden max-w-2xl mx-auto space-y-6">
+      <div>
+        <h1 class="text-2xl font-black tracking-tight text-white">Submit a Level</h1>
+        <p class="text-sm text-zinc-400 mt-1">Read the rules carefully before submitting your record to the queue.</p>
+      </div>
+
+      <!-- MANDATORY RUSSIAN RULES BLOCK -->
+      <div class="p-5 rounded-xl bg-zinc-900/90 border border-amber-500/30 shadow-lg">
+        <div class="text-xs uppercase tracking-wider font-bold text-amber-400 mb-2.5">Правила подачи уровня</div>
+        <ul class="space-y-1.5 text-sm text-zinc-200 font-medium list-disc list-inside">
+          <li>уровень должен быть вашим</li>
+          <li>в уровень должен быть физически возможен</li>
+          <li>уровень может быть человечески невозможен</li>
+          <li>уровень не должен превышать 18 кликов в секунду</li>
+        </ul>
+      </div>
+
+      <!-- ENGLISH SUBMISSION FORM -->
+      <form onsubmit="handleSubmission(event)" class="p-6 rounded-2xl bg-zinc-900/60 border border-zinc-800 space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Level Name</label>
+          <input required id="sub-name" type="text" placeholder="e.g. Silent Maslo" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Creator</label>
+            <input required id="sub-creator" type="text" placeholder="Creator nickname" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Level ID</label>
+            <input required id="sub-id" type="text" placeholder="e.g. 10492817" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3.5 py-2.5 text-sm text-white mono focus:outline-none focus:border-indigo-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Showcase Link (YouTube)</label>
+            <input required id="sub-showcase" type="url" placeholder="https://youtube.com/watch?v=..." class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">FPS / TPS</label>
+            <input required id="sub-fps" type="text" placeholder="e.g. 240 FPS / 240 TPS" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3.5 py-2.5 text-sm text-white mono focus:outline-none focus:border-indigo-500" />
+          </div>
+        </div>
+
+        <button type="submit" id="sub-btn" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm transition shadow-lg shadow-indigo-600/20">
+          Submit Level for Review
+        </button>
+      </form>
+    </section>
+
+    <!-- PAGE 3: ADMIN / MOD PANEL -->
+    <section id="tab-admin" class="hidden space-y-8">
+      <div class="flex items-center justify-between">
+        <div>
+          <h1 class="text-2xl font-black tracking-tight text-white">Staff Control Panel</h1>
+          <p id="role-subtitle" class="text-sm text-zinc-400 mt-0.5">Manage placements, queue, and list order.</p>
+        </div>
+      </div>
+
+      <!-- DIRECT ADD LEVEL -->
+      <div class="p-6 rounded-2xl bg-zinc-900/70 border border-zinc-800 space-y-4">
+        <h2 class="text-base font-bold text-white">Place New Level Directly</h2>
+        <form onsubmit="handleDirectAdd(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          <input required id="adm-name" type="text" placeholder="Level Name" class="bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm text-white" />
+          <input required id="adm-creator" type="text" placeholder="Creator" class="bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm text-white" />
+          <input required id="adm-id" type="text" placeholder="Level ID" class="bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm text-white mono" />
+          <input required id="adm-showcase" type="url" placeholder="YouTube Showcase URL" class="bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm text-white" />
+          <input required id="adm-fps" type="text" placeholder="FPS / TPS (e.g. 240 FPS)" class="bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm text-white mono" />
+          <input required id="adm-rank" type="number" min="1" value="1" placeholder="Target Rank (#1 = top)" class="bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm text-white mono" />
+          <button type="submit" class="sm:col-span-2 lg:col-span-3 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition">
+            Place Level & Shift Ranks
+          </button>
+        </form>
+      </div>
+
+      <!-- PENDING SUBMISSIONS -->
+      <div class="p-6 rounded-2xl bg-zinc-900/70 border border-zinc-800 space-y-4">
+        <h2 class="text-base font-bold text-white">Submission Queue</h2>
+        <div id="submissions-container" class="space-y-3"></div>
+      </div>
+
+      <!-- OWNER ONLY: MODERATOR MANAGEMENT -->
+      <div id="owner-mod-section" class="hidden p-6 rounded-2xl bg-zinc-900/70 border border-amber-500/30 space-y-4">
+        <div>
+          <h2 class="text-base font-bold text-amber-400">Moderator Management (Owner Only)</h2>
+          <p class="text-xs text-zinc-400 mt-0.5">Grant Discord users permission to place, reorder, and delete levels.</p>
+        </div>
+        <form onsubmit="handleAddModerator(event)" class="flex gap-2">
+          <input required id="mod-username" type="text" placeholder="Discord username (e.g. player_ds)" class="flex-1 bg-zinc-950 border border-zinc-800 rounded-lg px-3.5 py-2 text-sm text-white" />
+          <button type="submit" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-sm transition">
+            Add Moderator
+          </button>
+        </form>
+        <div id="moderators-list" class="flex flex-wrap gap-2"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================
+    // ВСТАВЬ СЮДА ДАННЫЕ ИЗ SUPABASE (Project Settings -> API)
+    // =========================================================
+    const SUPABASE_URL = 'https://YOUR_PROJECT_ID.supabase.co';
+    const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+    const OWNER_DISCORD = 'xsscyry31223_ds';
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let currentUser = null;
+    let discordUsername = null;
+    let userRole = 'guest'; // 'owner' | 'mod' | 'user' | 'guest'
+    let levels = [];
+    let submissions = [];
+    let moderators = [];
+
+    // --- NAVIGATION ---
+    function switchTab(tab) {
+      ['list', 'submit', 'admin'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`btn-tab-${t}`);
+        if (btn) {
+          btn.classList.toggle('bg-zinc-800', t === tab);
+          btn.classList.toggle('text-white', t === tab);
+          btn.classList.toggle('border-zinc-700', t === tab);
+        }
+      });
+    }
+
+    // --- DISCORD OAUTH2 VIA SUPABASE ---
+    async function loginWithDiscord() {
+      const { error } = await sb.auth.signInWithOAuth({
+        provider: 'discord',
+        options: { redirectTo: window.location.origin }
+      });
+      if (error) alert('Discord login error: ' + error.message);
+    }
+
+    async function logout() {
+      await sb.auth.signOut();
+      window.location.reload();
+    }
+
+    function extractDiscordName(user) {
+      if (!user) return null;
+      const meta = user.user_metadata || {};
+      return (meta.preferred_username || meta.full_name || meta.name || '').toLowerCase().trim();
+    }
+
+    async function refreshAuthAndRole() {
+      const { data: { session } } = await sb.auth.getSession();
+      currentUser = session?.user || null;
+      discordUsername = extractDiscordName(currentUser);
+
+      if (!currentUser) {
+        userRole = 'guest';
+      } else if (discordUsername === OWNER_DISCORD.toLowerCase()) {
+        userRole = 'owner';
+      } else if (moderators.some(m => m.discord_username.toLowerCase() === discordUsername)) {
+        userRole = 'mod';
+      } else {
+        userRole = 'user';
+      }
+
+      renderAuthUI();
+    }
+
+    function renderAuthUI() {
+      const authArea = document.getElementById('auth-area');
+      const adminBtn = document.getElementById('btn-tab-admin');
+      const ownerSection = document.getElementById('owner-mod-section');
+
+      if (!currentUser) {
+        adminBtn.classList.add('hidden');
+        ownerSection.classList.add('hidden');
+        return;
+      }
+
+      const avatar = currentUser.user_metadata?.avatar_url || '';
+      const badge = userRole === 'owner'
+        ? '<span class="px-1.5 py-0.5 text-[10px] font-black uppercase bg-amber-500 text-zinc-950 rounded">Owner</span>'
+        : userRole === 'mod'
+        ? '<span class="px-1.5 py-0.5 text-[10px] font-black uppercase bg-indigo-500 text-white rounded">Mod</span>'
+        : '';
+
+      authArea.innerHTML = `
+        <div class="flex items-center gap-2 bg-zinc-900 border border-zinc-800 pl-2 pr-3 py-1.5 rounded-lg">
+          ${avatar ? `<img src="${avatar}" class="w-6 h-6 rounded-full" />` : ''}
+          <span class="text-xs font-bold text-white">${discordUsername}</span>
+          ${badge}
+          <button onclick="logout()" class="ml-1 text-xs text-zinc-400 hover:text-red-400">Logout</button>
+        </div>
+      `;
+
+      const isStaff = userRole === 'owner' || userRole === 'mod';
+      adminBtn.classList.toggle('hidden', !isStaff);
+      ownerSection.classList.toggle('hidden', userRole !== 'owner');
+    }
+
+    // --- DATA FETCHING & REALTIME ---
+    async function loadAllData() {
+      const [lvlRes, modRes] = await Promise.all([
+        sb.from('mtll_levels').select('*').order('rank', { ascending: true }),
+        sb.from('mtll_moderators').select('*').order('created_at', { ascending: true })
+      ]);
+
+      levels = lvlRes.data || [];
+      moderators = modRes.data || [];
+
+      await refreshAuthAndRole();
+
+      if (userRole === 'owner' || userRole === 'mod') {
+        const subRes = await sb.from('mtll_submissions').select('*').order('created_at', { ascending: true });
+        submissions = subRes.data || [];
+      } else {
+        submissions = [];
+      }
+
+      renderLevels();
+      renderAdmin();
+    }
+
+    function getYoutubeThumb(url) {
+      const match = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([a-zA-Z0-9_-]{11})/);
+      return match ? `https://i.ytimg.com/vi/${match[1]}/mqdefault.jpg` : null;
+    }
+
+    function renderLevels() {
+      const query = document.getElementById('search-input').value.toLowerCase().trim();
+      const filtered = levels.filter(l =>
+        l.name.toLowerCase().includes(query) ||
+        l.creator.toLowerCase().includes(query) ||
+        l.level_id.toLowerCase().includes(query)
+      );
+
+      document.getElementById('level-count').textContent = `${levels.length} Levels`;
+      const container = document.getElementById('levels-container');
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="text-center py-16 bg-zinc-900/40 border border-zinc-800/80 rounded-2xl text-zinc-500">No levels placed in the list yet.</div>`;
+        return;
+      }
+
+      const isStaff = userRole === 'owner' || userRole === 'mod';
+
+      container.innerHTML = filtered.map(lvl => {
+        const thumb = getYoutubeThumb(lvl.showcase);
+        const rankColor = lvl.rank === 1 ? 'text-amber-400' : lvl.rank === 2 ? 'text-zinc-200' : lvl.rank === 3 ? 'text-amber-600' : 'text-zinc-400';
+
+        return `
+          <div class="card-hover flex flex-col sm:flex-row items-stretch sm:items-center gap-4 p-4 rounded-2xl bg-zinc-900/75 border border-zinc-800/90">
+            <a href="${lvl.showcase}" target="_blank" rel="noopener" class="relative w-full sm:w-44 h-24 rounded-xl overflow-hidden bg-zinc-950 shrink-0 group">
+              ${thumb
+                ? `<img src="${thumb}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />`
+                : `<div class="w-full h-full flex items-center justify-center text-xs text-zinc-500">Watch Showcase</div>`
+              }
+              <div class="absolute inset-0 bg-black/30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
+                <span class="px-2.5 py-1 rounded bg-red-600 text-white text-xs font-bold">YouTube</span>
+              </div>
+            </a>
+
+            <div class="flex-1 min-w-0">
+              <div class="flex items-baseline gap-2.5">
+                <span class="text-xl sm:text-2xl font-black mono ${rankColor}">#${lvl.rank}</span>
+                <h3 class="text-lg sm:text-xl font-extrabold text-white truncate">${lvl.name}</h3>
+              </div>
+              <p class="text-sm text-zinc-400 mt-0.5">by <span class="text-zinc-200 font-semibold">${lvl.creator}</span></p>
+              <div class="flex flex-wrap items-center gap-2 mt-2.5 text-xs mono">
+                <button onclick="navigator.clipboard.writeText('${lvl.level_id}'); this.textContent='Copied ID!'; setTimeout(()=>this.textContent='ID: ${lvl.level_id}', 1200)" class="px-2.5 py-1 rounded-md bg-zinc-950 border border-zinc-800 text-zinc-300 hover:border-indigo-500 transition">
+                  ID: ${lvl.level_id}
+                </button>
+                <span class="px-2.5 py-1 rounded-md bg-zinc-950 border border-zinc-800 text-indigo-400 font-semibold">
+                  ${lvl.fps}
+                </span>
+              </div>
+            </div>
+
+            ${isStaff ? `
+              <div class="flex sm:flex-col items-center gap-1.5 border-t sm:border-t-0 pt-3 sm:pt-0 border-zinc-800">
+                <button onclick="moveLevel('${lvl.id}', ${lvl.rank - 1})" ${lvl.rank <= 1 ? 'disabled' : ''} class="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 disabled:opacity-30 text-xs font-bold">▲</button>
+                <button onclick="moveLevel('${lvl.id}', ${lvl.rank + 1})" ${lvl.rank >= levels.length ? 'disabled' : ''} class="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 disabled:opacity-30 text-xs font-bold">▼</button>
+                <button onclick="deleteLevel('${lvl.id}')" class="px-2.5 py-1 rounded bg-red-500/15 hover:bg-red-500/30 text-red-400 text-xs font-bold">Del</button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    // --- RANK SHIFTING ENGINE (SUPABASE) ---
+    async function insertLevelAtRank(levelData, targetRank) {
+      const clampedRank = Math.max(1, Math.min(targetRank, levels.length + 1));
+      const updatedList = [...levels];
+      updatedList.splice(clampedRank - 1, 0, { ...levelData, isNew: true });
+
+      for (let i = 0; i < updatedList.length; i++) {
+        const item = updatedList[i];
+        const newRank = i + 1;
+        if (item.isNew) {
+          await sb.from('mtll_levels').insert({
+            rank: newRank,
+            name: item.name,
+            creator: item.creator,
+            showcase: item.showcase,
+            level_id: item.level_id,
+            fps: item.fps
+          });
+        } else if (item.rank !== newRank) {
+          await sb.from('mtll_levels').update({ rank: newRank }).eq('id', item.id);
+        }
+      }
+      await loadAllData();
+    }
+
+    async function moveLevel(levelId, newRank) {
+      if (newRank < 1 || newRank > levels.length) return;
+      const idx = levels.findIndex(l => l.id === levelId);
+      if (idx === -1) return;
+
+      const updatedList = [...levels];
+      const [moved] = updatedList.splice(idx, 1);
+      updatedList.splice(newRank - 1, 0, moved);
+
+      for (let i = 0; i < updatedList.length; i++) {
+        if (updatedList[i].rank !== i + 1) {
+          await sb.from('mtll_levels').update({ rank: i + 1 }).eq('id', updatedList[i].id);
+        }
+      }
+      await loadAllData();
+    }
+
+    async function deleteLevel(levelId) {
+      if (!confirm('Remove this level from the list?')) return;
+      await sb.from('mtll_levels').delete().eq('id', levelId);
+      const remaining = levels.filter(l => l.id !== levelId);
+      for (let i = 0; i < remaining.length; i++) {
+        if (remaining[i].rank !== i + 1) {
+          await sb.from('mtll_levels').update({ rank: i + 1 }).eq('id', remaining[i].id);
+        }
+      }
+      await loadAllData();
+    }
+
+    // --- FORM HANDLERS ---
+    async function handleSubmission(e) {
+      e.preventDefault();
+      const btn = document.getElementById('sub-btn');
+      btn.disabled = true;
+      btn.textContent = 'Submitting...';
+
+      const { error } = await sb.from('mtll_submissions').insert({
+        name: document.getElementById('sub-name').value.trim(),
+        creator: document.getElementById('sub-creator').value.trim(),
+        showcase: document.getElementById('sub-showcase').value.trim(),
+        level_id: document.getElementById('sub-id').value.trim(),
+        fps: document.getElementById('sub-fps').value.trim(),
+        submitted_by: discordUsername || 'Anonymous'
+      });
+
+      btn.disabled = false;
+      btn.textContent = 'Submit Level for Review';
+
+      if (error) {
+        alert('Error: ' + error.message);
+      } else {
+        e.target.reset();
+        alert('Level submitted! Staff will review it soon.');
+        switchTab('list');
+      }
+    }
+
+    async function handleDirectAdd(e) {
+      e.preventDefault();
+      await insertLevelAtRank({
+        name: document.getElementById('adm-name').value.trim(),
+        creator: document.getElementById('adm-creator').value.trim(),
+        level_id: document.getElementById('adm-id').value.trim(),
+        showcase: document.getElementById('adm-showcase').value.trim(),
+        fps: document.getElementById('adm-fps').value.trim()
+      }, parseInt(document.getElementById('adm-rank').value, 10) || 1);
+
+      e.target.reset();
+      document.getElementById('adm-rank').value = '1';
+      switchTab('list');
+    }
+
+    async function approveSubmission(subId) {
+      const sub = submissions.find(s => s.id === subId);
+      if (!sub) return;
+      const rankInput = document.getElementById(`rank-sub-${subId}`);
+      const targetRank = parseInt(rankInput?.value, 10) || 1;
+
+      await insertLevelAtRank(sub, targetRank);
+      await sb.from('mtll_submissions').delete().eq('id', subId);
+      await loadAllData();
+    }
+
+    async function rejectSubmission(subId) {
+      await sb.from('mtll_submissions').delete().eq('id', subId);
+      await loadAllData();
+    }
+
+    async function handleAddModerator(e) {
+      e.preventDefault();
+      const input = document.getElementById('mod-username');
+      const uname = input.value.trim().toLowerCase();
+      if (!uname) return;
+
+      const { error } = await sb.from('mtll_moderators').insert({
+        discord_username: uname,
+        added_by: discordUsername
+      });
+      if (error) alert(error.message);
+      input.value = '';
+      await loadAllData();
+    }
+
+    async function removeModerator(uname) {
+      await sb.from('mtll_moderators').delete().eq('discord_username', uname);
+      await loadAllData();
+    }
+
+    function renderAdmin() {
+      document.getElementById('pending-badge').textContent = submissions.length;
+      const subContainer = document.getElementById('submissions-container');
+
+      if (submissions.length === 0) {
+        subContainer.innerHTML = `<div class="text-sm text-zinc-500">No pending level submissions.</div>`;
+      } else {
+        subContainer.innerHTML = submissions.map(s => `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-zinc-950 border border-zinc-800">
+            <div>
+              <div class="font-bold text-white">${s.name} <span class="text-zinc-400 font-normal">by ${s.creator}</span></div>
+              <div class="text-xs text-zinc-400 mono mt-1">ID: ${s.level_id} • ${s.fps} • <a href="${s.showcase}" target="_blank" class="text-indigo-400 underline">Showcase</a></div>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="rank-sub-${s.id}" type="number" min="1" value="1" class="w-16 bg-zinc-900 border border-zinc-700 rounded px-2 py-1 text-xs text-white mono" title="Target Rank" />
+              <button onclick="approveSubmission('${s.id}')" class="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">Place</button>
+              <button onclick="rejectSubmission('${s.id}')" class="px-3 py-1.5 rounded bg-red-600/20 hover:bg-red-600/40 text-red-400 text-xs font-bold">Reject</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      const modContainer = document.getElementById('moderators-list');
+      if (modContainer) {
+        modContainer.innerHTML = moderators.length === 0
+          ? `<span class="text-xs text-zinc-500">No moderators assigned yet.</span>`
+          : moderators.map(m => `
+              <span class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-zinc-950 border border-zinc-800 text-xs font-semibold text-zinc-200">
+                ${m.discord_username}
+                <button onclick="removeModerator('${m.discord_username}')" class="text-red-400 hover:text-red-300">✕</button>
+              </span>
+            `).join('');
+      }
+    }
+
+    // --- REALTIME SUBSCRIPTION ---
+    sb.channel('mtll-public-sync')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'mtll_levels' }, () => loadAllData())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'mtll_submissions' }, () => loadAllData())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'mtll_moderators' }, () => loadAllData())
+      .subscribe();
+
+    loadAllData();
+  </script>
+</body>
+</html>
