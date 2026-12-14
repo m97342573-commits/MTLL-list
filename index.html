@@ -152,37 +152,55 @@
     renderAuthUI();
   }
 
-  function renderAuthUI() {
-    const authArea = document.getElementById('auth-area');
-    const adminBtn = document.getElementById('btn-tab-admin');
-    const ownerSection = document.getElementById('owner-mod-section');
 
-    if (!currentUser) {
-      adminBtn.classList.add('hidden');
-      ownerSection.classList.add('hidden');
-      return;
+function renderAuthUI() {
+  const authArea = document.getElementById('auth-area');
+  const adminBtn = document.getElementById('btn-tab-admin');
+  const ownerSection = document.getElementById('owner-mod-section');
+
+  // Проверяем наличие элементов страницы
+  if (adminBtn) {
+    adminBtn.classList.add('hidden');
+  }
+
+  if (ownerSection) {
+    ownerSection.classList.add('hidden');
+  }
+
+  if (!currentUser) {
+    if (authArea) {
+      authArea.innerHTML = '';
     }
+    return;
+  }
 
-    const avatar = currentUser.user_metadata?.avatar_url || '';
+  const avatar = currentUser.user_metadata?.avatar_url || '';
 
-    const badge = userRole === 'owner'
-      ? '<span class="px-1.5 py-0.5 text-[10px] font-black uppercase bg-amber-500 text-zinc-950 rounded">Owner</span>'
-      : userRole === 'mod'
-      ? '<span class="px-1.5 py-0.5 text-[10px] font-black uppercase bg-indigo-500 text-white rounded">Mod</span>'
-      : '';
+  const badge = userRole === 'owner'
+    ? '<span class="px-1.5 py-0.5 text-[10px] font-black uppercase bg-amber-500 text-zinc-950 rounded">Owner</span>'
+    : userRole === 'mod'
+    ? '<span class="px-1.5 py-0.5 text-[10px] font-black uppercase bg-indigo-500 text-white rounded">Mod</span>'
+    : '';
 
+  if (authArea) {
     authArea.innerHTML = `
       <div class="flex items-center gap-2 bg-zinc-900 border border-zinc-800 pl-2 pr-3 py-1.5 rounded-lg">
         ${avatar ? `<img src="${escapeHTML(avatar)}" class="w-6 h-6 rounded-full" />` : ''}
-        <span class="text-xs font-bold text-white">${escapeHTML(discordUsername)}</span>
+        <span class="text-xs font-bold text-white">${escapeHTML(discordUsername || '')}</span>
         ${badge}
         <button onclick="logout()" class="ml-1 text-xs text-zinc-400 hover:text-red-400">Logout</button>
       </div>
     `;
+  }
 
+  if (adminBtn) {
     adminBtn.classList.toggle('hidden', !isStaff());
+  }
+
+  if (ownerSection) {
     ownerSection.classList.toggle('hidden', userRole !== 'owner');
   }
+}
 
   // ------------------------------------------
   // LOAD DATA
