@@ -236,17 +236,21 @@
 
     } catch (error) {
       console.error('[MTLL LOAD]', error);
-      document.getElementById('levels-container').innerHTML = `
-        <div class="text-center py-12 bg-red-950/20 border border-red-900 rounded-xl text-red-400">
-          Could not load data. Check the browser console.
-          <div class="text-xs mt-2">${escapeHTML(getErrorMessage(error))}</div>
-        </div>
-      `;
+
+      const container = document.getElementById('levels-container');
+
+      if (container) {
+        container.innerHTML = `
+          <div class="text-center py-12 bg-red-950/20 border border-red-900 rounded-xl text-red-400">
+            Could not load data. Check the browser console.
+            <div class="text-xs mt-2">${escapeHTML(getErrorMessage(error))}</div>
+          </div>
+        `;
+      }
     } finally {
       isLoading = false;
     }
   }
-
   // ------------------------------------------
   // RANK MANAGEMENT
   // ------------------------------------------
